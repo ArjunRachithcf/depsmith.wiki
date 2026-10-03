@@ -21,21 +21,37 @@ uses the checkout and downloads Cargo dependencies; it is not a feedstock.
 
 ## Manual release workflow
 
-1. Finish release acceptance, keep Cargo, Python and conda recipe versions equal, and create
-   the matching version tag (`v0.1.0`, for example) through the normal review process.
+1. Finish release acceptance and set the one version: `version` in
+   `[workspace.package]` of `Cargo.toml` (and the two internal crate versions
+   beside it). It is SemVer, `X.Y.Z` or a dotted pre-release
+   `X.Y.Z-alpha.N` / `-beta.N` / `-rc.N` (the dot makes `rc.10` sort after
+   `rc.9`). Python and conda derive theirs: maturin turns `0.1.0-rc.2` into
+   `0.1.0rc2`, and the conda recipe reads `Cargo.toml` the same way. Create the
+   tag `v{version}` (`v0.1.0`, `v0.1.0-rc.2`) through the normal review
+   process; `cargo binstall` downloads from `releases/download/v{version}`.
 2. Run **Release** (`.github/workflows/release.yml`) with that existing tag and
-   leave `publish` false. It resolves the tag to a commit, checks all three version
-   declarations, and runs all CI build/test jobs and the native integration tests
+   leave `publish` false. It resolves the tag to a commit, checks the version scheme
+   (tag = v{Cargo version}; Python and conda derived from it), and runs all CI build/test jobs and the native integration tests
    (real Pixi, Grype, conda-forge, pypi.org and GitHub API) on that exact commit.
-3. Review the artifacts. Configure GitHub environments `pypi` and `release`
-   with required reviewers before enabling publication. Configure a PyPI
+3. Review the artifacts. Configure GitHub environments `pypi`, `crates` and
+   `release` with required reviewers before enabling publication. crates.io
+   [trusted publishers](https://crates.io/docs/trusted-publishing) can only be
+   added to crates that exist, so the first publish uses a crates.io API token
+   (scope `publish-new`) stored as the `CARGO_REGISTRY_TOKEN` secret of the
+   `crates` environment. Afterwards add a trusted publisher to both
+   `depsmith-core` and `depsmith` (repository `ArjunRachithcf/depsmith`,
+   workflow `release.yml`, environment `crates`) and delete the secret; the
+   workflow then uses trusted publishing. Publishing skips crate versions that
+   already exist, so a re-run after a partial failure is safe. Configure a PyPI
    [Trusted Publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
    for owner `ArjunRachithcf`, repository `depsmith`, workflow `release.yml`,
    environment `pypi`. Confirm ownership/availability of the PyPI project first.
 4. Run **Release** again with `publish` true. Only after all build/test jobs
    succeed does it request the environment approvals. It uploads those tested
-   wheels and sdist to PyPI and creates a **draft** GitHub release with CLI
-   archives, Python distributions, the Linux conda package and SHA-256 checksums.
+   wheels and sdist to PyPI, publishes `depsmith-core` then `depsmith` to
+   crates.io, and creates a **draft** GitHub release (a pre-release for
+   `a`/`b`/`rc` tags) with the CLI archives named by target triple, the install
+   scripts, Python distributions, the Linux conda package and `SHA256SUMS`.
    Inspect and publish the GitHub draft separately.
 
 PyPI publishing and draft creation are independent jobs: one may succeed while
