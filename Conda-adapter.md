@@ -20,6 +20,11 @@ environment's `platforms:` list, or conda-lock's defaults. Without
 `--package` every package is re-solved; `--package NAME` (repeatable) passes
 `--update NAME` so only those packages move.
 
+A security update moves a package to the newest release its constraints
+allow (conda-lock has no precise update), and reports a finding in a
+transitive package as a blocked fix until a live test shows conda-lock moving
+one.
+
 The candidate lock must hold every declared package on every locked platform,
 and the environment file must not change. `--upgrade` is not supported:
 change a requirement with `--accept`.
@@ -51,3 +56,11 @@ line changes; quotes and comments are kept.
 Conda packages are scanned through reviewed identity mappings, and PyPI
 packages from files.pythonhosted.org have their own identity; see
 [Vulnerability scanning](Vulnerability-scanning).
+
+## Dependency introducers
+
+A changed package that the environment does not declare is reported with the
+declared dependencies that pull it in. The graph comes from the conda-lock
+lock, which records each package's `dependencies` with their requirements on
+every platform; virtual packages such as `__glibc` are left out, and `pip`
+entries form PyPI packages.

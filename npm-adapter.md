@@ -37,6 +37,10 @@ made.
   change the lock), and the manifests must not change.
 - `--upgrade` and `--install` are not supported: change a range with
   `--accept`.
+- npm has no **precise update**: a package named by a security update moves
+  to the newest release its ranges allow, by `npm update NAME`, and the
+  proposal says so. The live tests show that this moves a transitive
+  package too, not only a declared one, including in a security update.
 
 Your npm configuration (user and project `.npmrc`: registry, scopes, auth)
 applies as it would for a plain `npm update`.
@@ -99,3 +103,11 @@ that Node first on `PATH`.
 Packages from registry.npmjs.org are scanned as `pkg:npm/NAME` (scoped names
 as `pkg:npm/%40scope/name`). Git and other sources stay unassessed, and
 workspace members are the project itself.
+
+## Dependency introducers
+
+A changed package that the target does not declare is reported with the direct
+dependencies that pull it in. The graph comes from `package-lock.json`, which
+records each package's dependencies with their ranges. Where a name is
+installed in several `node_modules` folders, each dependency follows npm's
+resolution to the nearest copy, from the package's own folder up to the root.
