@@ -8,9 +8,12 @@ table, that no enclosing workspace lists as a member. Members of a
 `[tool.uv.workspace]` (its `members` globs, minus `exclude`) are not targets
 of their own; their manifests are part of the workspace root's target. A
 `pyproject.toml` with a `[tool.pixi]` table belongs to the
-[Pixi adapter](Pixi-adapter), and a plain `pyproject.toml` (Poetry, Hatch,
-PDM) is not claimed. `uv.lock`, `uv.toml` and `.python-version` are staged
-even when ignored by Git, and `.venv/` is never walked.
+[Pixi adapter](Pixi-adapter); when a `uv.lock` sits beside it too, it is
+also a uv target, so an update moves both locks. A plain `pyproject.toml`
+(Poetry, Hatch, PDM) is not claimed, nor is a project marked
+`[tool.uv] managed = false`, which uv refuses to lock; a workspace root
+stays a target either way. `uv.lock`, `uv.toml` and `.python-version` are
+staged even when ignored by Git, and `.venv/` is never walked.
 
 ## Updates
 
@@ -21,7 +24,10 @@ requirement; `uv.lock` covers every platform.
   (`uv lock --upgrade`).
 - **Git dependencies** stay at their locked commit unless `--refresh-git` is
   given: every other locked package is upgraded by name
-  (`--upgrade-package`) instead.
+  (`--upgrade-package`) instead. uv reorders `resolution-markers` on a second
+  such run without moving any version, so a run that changed the lock is
+  repeated once and the proposal is already settled. Selected packages and
+  precise updates run once.
 - `--package NAME` (repeatable) upgrades only the named direct dependencies.
   Names match by PEP 503 normalisation.
 - A **precise update** (the `precise` option) moves each named package,

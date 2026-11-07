@@ -3,8 +3,21 @@
 ## Targets
 
 `pixi.toml` files and `pyproject.toml` files with a `[tool.pixi]` table are
-targets (`pixi:pixi.toml`, `pixi:pyproject.toml`). An ordinary Python project
-without `[tool.pixi]` is not a target yet.
+targets (`pixi:pixi.toml`, `pixi:pyproject.toml`). When a `uv.lock` sits
+beside such a `pyproject.toml`, it is also a [uv target](uv-adapter), so an
+update moves both locks; the same edit of the shared file counts once. An
+ordinary Python project without `[tool.pixi]` is not a target yet. A
+pixi-build package manifest, one with a `[package]` table but no
+`[workspace]` (or legacy `[project]`), is not a target either: Pixi locks it
+with the workspace above it.
+
+depsmith reads `pixi.lock` schemas 5 to 7. Packages pixi-build builds from
+the repository or a Git URL (`conda_source` records, or conda records with a
+path) are the project itself: they stay in the lock graph but are not part
+of the scanned inventory. Schema 7 locks packages under platform names, and
+older schemas under the subdir. When a relock renames a platform, such as
+`linux-64` becoming `linux-64-glibc-2-17`, the baseline is compared under the
+new name, so only packages that moved are reported.
 
 ## Updates and upgrades
 
@@ -12,6 +25,12 @@ An **update** re-resolves the lock within the declared constraints, for every
 configured platform, and keeps platform targets, features, environments,
 channels, local paths and intentional pins. A failure on any platform blocks
 that target's proposal.
+
+Before resolving, every local dependency path in the repository's Pixi
+manifests must exist in the stage and stay inside the repository. Only
+dependency tables count: Pixi's own tables and, in a `pyproject.toml`,
+`[project]`, `[dependency-groups]` and `[build-system]`. `path` keys in other
+tools' `[tool.*]` tables, such as a build's version file, are not checked.
 
 - `--package NAME` (repeatable) updates only the named **direct dependencies**:
   names in Pixi dependency tables, and for `pyproject.toml` also `[project]`

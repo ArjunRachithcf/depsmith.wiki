@@ -16,23 +16,32 @@ name). `depsmith doctor` lists both tools.
 ## Updates
 
 An **update** runs `conda-lock lock` inside the stage for the platforms in the
-environment's `platforms:` list, or conda-lock's defaults. Without
+environment's `platforms:` list, else the existing lock's, else conda-lock's
+defaults. They are always passed to conda-lock, sorted, so a new lock matches
+its relock and an existing lock keeps its platforms. Without
 `--package` every package is re-solved; `--package NAME` (repeatable) passes
-`--update NAME` so only those packages move.
+`--update NAME` so only those packages move. conda-lock 4.0.2 relocks a pip
+package given by a wheel URL as version 0.0.0; depsmith keeps the version
+the previous lock gave that URL, or else the one in the wheel's file name.
 
 A security update moves a package to the newest release its constraints
 allow (conda-lock has no precise update), and reports a finding in a
 transitive package as a blocked fix until a live test shows conda-lock moving
 one.
 
-The candidate lock must hold every declared package on every locked platform,
-and the environment file must not change. `--upgrade` is not supported:
-change a requirement with `--accept`.
+The candidate lock must hold every declared package on every locked platform
+it is declared for, and the environment file must not change. Like
+conda-lock, a line ending in a `# [selector]` comment such as `# [linux64]` or
+`# [osx]` is declared only for the platforms the selector names. A pip
+requirement that the conda solution already has is locked from conda, so a
+conda record of that name, as pip normalizes names, holds it. A PyPI name
+conda-lock maps to another conda name (`torch` to `pytorch`) is not matched.
+`--upgrade` is not supported: change a requirement with `--accept`.
 
 ## Suggestions
 
 Declarations are the conda match specs in `dependencies:` (channel prefixes
-such as `conda-forge::six` are allowed) and the requirements in the `pip:`
+such as `conda-forge::six` or `defaults:python` are allowed) and the requirements in the `pip:`
 sub-list, which belong to PyPI. Pins and upper bounds that exclude a newer
 final release are suggested with **evidence**:
 
